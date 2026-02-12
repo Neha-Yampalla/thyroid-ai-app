@@ -1,0 +1,35 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow users to read and write their own medical reports
+    match /medicalReports/{reportId} {
+      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+    }
+    
+    // Allow users to read and write their own user profiles
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Allow users to create and access their own report summaries (offline sync payloads)
+    match /reportSummaries/{summaryId} {
+      // Create allowed if the authenticated user is writing their own summary
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      // Read/update/delete allowed only if the stored doc belongs to them
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // Allow users to manage their own patient profiles
+    match /patientProfiles/{profileId} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+    
+    // Block all other operations
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
